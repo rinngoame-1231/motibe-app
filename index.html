@@ -1,0 +1,605 @@
+<!doctype html>
+<!-- HTML文書であることをブラウザに伝える宣言。 -->
+<html lang="ja">
+<!-- ページ全体を囲むHTML要素。lang="ja"はこのページの主言語が日本語であることを示す。 -->
+
+<head>
+  <!-- 文字コードをUTF-8にして、日本語が文字化けしないようにする設定。 -->
+  <meta charset="UTF-8">
+  <!--スマホなどの画面幅に合わせて表示サイズを調整する設定。 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- ブラウザのタブに表示されるページタイトル。 -->
+  <title>モチベアップ！ご褒美ルーレット</title>
+  <!-- このページ専用のCSS（見た目の設定）をここに書く。 -->
+  <style>
+    /*
+      【改造ガイド：色や見た目】
+      下の「--」で始まる変数の色や、各クラスの数値を変えるとデザインを変えられる。
+      ただし、:rootの変数名（--inkなど）は変えず、右側の色コードを変えるのがおすすめ。
+    */
+    /* 色や共通のデザイン値を一か所で管理する変数。変更しやすくするための設定。 */
+    :root {
+      /* ブラウザに明るい配色を基本として使うことを伝える。 */
+      color-scheme: light;
+      /* 主に文字に使う濃い紫。 */
+      --ink: #5878a5;
+      /* 補助説明などに使う薄い文字色。 */
+      --muted: #6d7a86;
+      /* ボタンや選択状態などの主色。 */
+      --primary: #0035e4;
+      /* 主色を少し濃くした色。グラデーションや文字色に使う。 */
+      --primary-dark: #0050e4;
+      /* カードの背景色。少しだけ透明にして背景を透かす。 */
+      --surface: rgba(121, 174, 255, 0.92);
+      /* 枠線に使う薄い紫。 */
+      --line: #d6e3f1;
+      /* 装飾用のアクセント色。 */
+      --accent: #7398ff;
+      /* エラーや注意を表す赤色。 */
+      --danger: #b33d57;
+    }
+
+    /* すべての要素で、幅の計算に枠線と余白を含める。 */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* ページ全体の基本デザイン。 */
+    body {
+      /* ページの外側の余白をなくす。 */
+      margin: 0;
+      /* 少なくとも画面の高さいっぱいにする。 */
+      min-height: 100vh;
+      /* 優先して使う日本語フォントを並べる。 */
+      font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      /* 文字色を変数で指定する。 */
+      color: var(--ink);
+      /* 円形の光やグラデーションを重ねて、やわらかい背景を作る。 */
+      background:
+        radial-gradient(circle at 15% 15%, #fff1bd 0 8%, transparent 25%),
+        radial-gradient(circle at 90% 10%, #e6dfff 0 10%, transparent 28%),
+        linear-gradient(135deg, #fdf8ef, #f4efff);
+    }
+
+    /* ページ中央の幅と余白を決める。 */
+    main {
+      /* 最大760pxで、画面が狭いときは左右16pxずつの余白を残す。 */
+      width: min(760px, calc(100% - 32px));
+      /* 中央寄せする。上下の余白は0。 */
+      margin: 0 auto;
+      /* 上下に48pxの余白を作る。 */
+      padding: 48px 0;
+    }
+
+    /* ページタイトルの文字サイズと配置。 */
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 7vw, 3.2rem);
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    /* タイトル下の説明文。 */
+    .subtitle {
+      margin: 12px 0 30px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* 入力項目全体を囲むカード。 */
+    .card {
+      /* 画面幅に応じて20px～34pxの内側余白を取る。 */
+      padding: clamp(20px, 5vw, 34px);
+      border: 1px solid rgba(118, 86, 214, 0.18);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: 0 18px 50px rgba(65, 45, 110, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    /* ラジオボタンのグループ全体。ブラウザ既定の枠線などを消す。 */
+    fieldset {
+      margin: 0 0 28px;
+      padding: 0;
+      border: 0;
+    }
+
+    /* 各グループの見出し。 */
+    legend {
+      margin-bottom: 12px;
+      font-weight: 800;
+    }
+
+    /* タスク選択とだるさ選択の並び方を共通設定する。 */
+    .task-grid,
+    .difficulty-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    /* タスクは横3列、だるさは横5列に並べる。 */
+    .task-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .difficulty-grid {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    /* 「説明」ボタンを並べる行。 */
+    .difficulty-help-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    /* だるさ度の説明を表示・非表示にするボタン。 */
+    .difficulty-help-button {
+      padding: 7px 12px;
+      border: 1px solid var(--primary);
+      border-radius: 999px;
+      color: var(--primary-dark);
+      background: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+
+    /* 説明ボックス。最初は隠しておく。 */
+    .difficulty-help {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #faf8ff;
+    }
+
+    /* JavaScriptでopenクラスが付いたときだけ説明を表示する。 */
+    .difficulty-help.open {
+      display: block;
+    }
+
+    .difficulty-help p {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.7;
+    }
+
+    .difficulty-help p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* ラジオボタン本体を見えなくする。見た目は後ろのspanで作る。 */
+    .choice input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 選択肢の見た目をボタン風にする。 */
+    .choice span {
+      display: grid;
+      place-items: center;
+      min-height: 46px;
+      padding: 8px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      transition: 160ms ease;
+    }
+
+    /* inputが選択されたとき、隣のspanだけを選択済みの見た目にする。 */
+    .choice input:checked+span {
+      border-color: var(--primary);
+      color: #fff;
+      background: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 18px rgba(118, 86, 214, 0.25);
+    }
+
+    /* キーボード操作で選択肢にフォーカスしたときに見える枠を表示する。 */
+    .choice input:focus-visible+span {
+      outline: 3px solid rgba(118, 86, 214, 0.25);
+      outline-offset: 2px;
+    }
+
+    /* ご褒美を決めるボタンのデザイン。 */
+    .complete-button {
+      width: 100%;
+      padding: 16px 20px;
+      border: 0;
+      border-radius: 16px;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      cursor: pointer;
+      font: inherit;
+      font-size: 1.08rem;
+      font-weight: 900;
+      box-shadow: 0 10px 24px rgba(91, 62, 193, 0.25);
+    }
+
+    /* マウスを載せたときに少し明るくする。 */
+    .complete-button:hover {
+      filter: brightness(1.06);
+    }
+
+    /* ご褒美の結果表示。最初は非表示。 */
+    .result {
+      display: none;
+      margin-top: 26px;
+      padding: 24px;
+      border: 2px dashed #b6e78e;
+      border-radius: 18px;
+      background: #f4fff9;
+      text-align: center;
+      animation: pop 260ms ease-out;
+    }
+
+    /* JavaScriptでvisibleクラスが付いたときだけ結果を表示する。 */
+    .result.visible {
+      display: block;
+    }
+
+    /* 結果の説明文。 */
+    .result-label {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* ご褒美の名前を大きく目立たせる。 */
+    .reward {
+      margin: 0;
+      color: var(--primary-dark);
+      font-size: clamp(1.35rem, 6vw, 2.1rem);
+      font-weight: 900;
+    }
+
+    /* 履歴部分の上側余白。 */
+    .history {
+      margin-top: 30px;
+    }
+
+    /* 履歴の見出し。 */
+    .history h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+
+    /* タスク別履歴の絞り込みメニュー。 */
+    .history-filter {
+      display: grid;
+      gap: 6px;
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .history-filter select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+    }
+
+    /* 履歴リストのブラウザ既定の余白や記号を消す。 */
+    .history ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* 履歴の各行を左右に分けて表示する。 */
+    .history li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* 履歴が空のときの説明文。 */
+    .empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* 結果を表示するときのふわっと出るアニメーション。 */
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /*
+      【改造OK：スマホ向けの調整】
+      画面幅520px以下のときだけ使われる設定。
+      数字を変えると、スマホ用デザインが切り替わる画面幅を調整できる。
+    */
+    @media (max-width: 520px) {
+      main {
+        padding: 28px 0;
+      }
+
+      .task-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .difficulty-grid {
+        gap: 6px;
+      }
+
+      .choice span {
+        font-size: 0.86rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ページの主要な内容を囲む領域。 -->
+  <main>
+    <!-- 【改造OK】ページタイトルや説明文は、この見出しとp要素の文字だけ変えてよい。 -->
+    <!-- アプリのタイトル。 -->
+    <h1>モチベアップ！</h1>
+    <!-- アプリの説明文。 -->
+    <p class="subtitle">タスクを完了して、今日のご褒美をランダムで決めよう。</p>
+
+    <!-- 入力と履歴をまとめるカード。 -->
+    <section class="card" aria-labelledby="app-title">
+      <!-- 見出し用の要素。hiddenで画面には表示しないが、読み上げなどに使える。 -->
+      <h2 id="app-title" hidden>ご褒美ルーレット</h2>
+
+      <!-- タスク選択用のラジオボタングループ。 -->
+      <fieldset>
+        <legend>1. 完了したタスクを選ぶ</legend>
+        <div class="task-grid">
+          <!--
+            【改造OK】タスクを増やす・減らす・名前を変える場所。
+            追加するときは、label/input/spanの3つをセットでコピーし、
+            inputのvalueとspanの表示文字を同じ名前にする。
+            checkedを付けたラジオボタンは、最初に選ばれる項目になる。
+          -->
+          <!-- labelで囲むと、文字をクリックしてもラジオボタンを選択できる。checkedは初期選択。 -->
+          <label class="choice"><input type="radio" name="task" value="掃除" checked><span>掃除</span></label>
+          <label class="choice"><input type="radio" name="task" value="宿題"><span>宿題</span></label>
+          <label class="choice"><input type="radio" name="task" value="仕事"><span>仕事</span></label>
+          <label class="choice"><input type="radio" name="task" value="洗濯物"><span>洗濯物</span></label>
+          <label class="choice"><input type="radio" name="task" value="料理"><span>料理</span></label>
+          <label class="choice"><input type="radio" name="task" value="運動"><span>運動</span></label>
+          <label class="choice"><input type="radio" name="task" value="早起き"><span>早起き</span></label>
+          <label class="choice"><input type="radio" name="task" value="早寝"><span>早寝</span></label>
+          <label class="choice"><input type="radio" name="task" value="読書"><span>読書</span></label>
+          <label class="choice"><input type="radio" name="task" value="お風呂"><span>お風呂</span></label>
+          <label class="choice"><input type="radio" name="task" value="ドライヤー"><span>ドライヤー</span></label>
+        </div>
+      </fieldset>
+
+      <!-- だるさ度選択用のラジオボタングループ。 -->
+      <fieldset>
+        <legend>2. 「だるさ度」を選ぶ</legend>
+        <div class="difficulty-grid">
+          <!--
+            【改造OK】だるさ度の選択肢。
+            下のJavaScriptのrewardsに同じ数字のキーが必要。
+            例えば「6」を追加する場合は、rewardsにも6: [...]を追加する。
+            項目を増やす場合は、.difficulty-gridの列数も確認する。
+          -->
+          <label class="choice"><input type="radio" name="difficulty" value="1"><span>1</span></label>
+          <label class="choice"><input type="radio" name="difficulty" value="2"><span>2</span></label>
+          <label class="choice"><input type="radio" name="difficulty" value="3" checked><span>3</span></label>
+          <label class="choice"><input type="radio" name="difficulty" value="4"><span>4</span></label>
+          <label class="choice"><input type="radio" name="difficulty" value="5"><span>5</span></label>
+        </div>
+
+        <!-- 説明ボタン。押すと下の説明ボックスを開閉する。 -->
+        <div class="difficulty-help-row">
+          <button class="difficulty-help-button" id="difficulty-help-button" type="button"
+            aria-expanded="false" aria-controls="difficulty-help">説明</button>
+        </div>
+
+        <!-- 初期状態ではdisplay:noneで隠れているだるさ度の説明。 -->
+        <div class="difficulty-help" id="difficulty-help">
+          <p><strong>だるさ度1：</strong>日課だけど少しだるい、5分～10分くらいのタスク。</p>
+          <p><strong>だるさ度2：</strong>15分～30分くらいのタスク。</p>
+          <p><strong>だるさ度3：</strong>約1時間くらいのタスク（料理や筋トレなど）。</p>
+          <p><strong>だるさ度4：</strong>サボったり後回しにしたくなる、数時間くらいのタスク。</p>
+          <p><strong>だるさ度5：</strong>半日から1日かかるタスク。</p>
+        </div>
+      </fieldset>
+
+      <!-- 【改造OK】ボタンに表示する文字は、このタグ内の文章を変えられる。 -->
+      <button class="complete-button" id="complete" type="button">タスク完了！ご褒美を決める</button>
+
+      <!-- ご褒美の結果を表示する領域。初期状態ではCSSで非表示。 -->
+      <div class="result" id="result" role="status" aria-live="polite">
+        <p class="result-label" id="result-label"></p>
+        <p class="reward" id="reward"></p>
+      </div>
+
+      <!-- 達成履歴を表示する領域。 -->
+      <section class="history" aria-labelledby="history-title">
+        <h2 id="history-title">最近の達成履歴</h2>
+        <!-- 【改造OK】タスクごとの履歴を絞り込むメニュー。 -->
+        <label class="history-filter" for="task-filter">
+          表示するタスク
+          <select id="task-filter">
+            <option value="all">すべて</option>
+            <option value="掃除">掃除</option>
+            <option value="宿題">宿題</option>
+            <option value="仕事">仕事</option>
+            <option value="洗濯物">洗濯物</option>
+            <option value="料理">料理</option>
+            <option value="運動">運動</option>
+          </select>
+        </label>
+        <ul id="history"></ul>
+        <p class="empty" id="empty">まだ達成履歴はありません。</p>
+      </section>
+    </section>
+  </main>
+
+  <!-- ページの動作を決めるJavaScript。 -->
+  <script>
+    /*
+      【改造OK：ご褒美の内容】
+      だるさ度ごとのご褒美をここで設定する。
+      数字の後ろにコロンを付け、その後ろの[]内に文字列をカンマ区切りで追加する。
+      文字列は必ず " または ' で囲む。
+      だるさ度の選択肢を増やす場合は、対応する番号のご褒美も追加する。
+    */
+    // だるさ度ごとのご褒美一覧。キーがだるさ度、値がご褒美の配列。
+    const rewards = {
+      1: ["好きな曲を1曲聴く", "お茶やジュースを飲む", "スマホを5分だけ眺める"],
+      2: ["好きな曲を聴く", "ゲームを10分する", "好きな軽食を買う"],
+      3: ["ジュース1本買う", "好きな曲を好きなだけ聴く", "ゲームを30分する", "好きなお菓子を買う"],
+      4: ["好きな飲み物を買う", "ゲームを1時間する", "好きな本や小物を買う", "外で好きなものを買う"],
+      5: ["好きなものを500円以内で買う", "ゲームを好きなだけする", "好きなデザートを買う", "ゆっくり休憩する"]
+    };
+
+    /*
+      【注意：IDは基本的に変更しない】
+      JavaScriptから操作するため、HTMLの各要素をIDで取得して変数に入れる。
+      ここを変更する場合は、対応するHTMLタグのidも同じ名前に変える必要がある。
+    */
+    const completeButton = document.getElementById("complete");
+    const result = document.getElementById("result");
+    const resultLabel = document.getElementById("result-label");
+    const rewardText = document.getElementById("reward");
+    const historyList = document.getElementById("history");
+    const emptyText = document.getElementById("empty");
+    // タスク別に履歴を絞り込むためのメニュー。
+    const taskFilter = document.getElementById("task-filter");
+    // だるさ度の説明ボタンと説明ボックス。
+    const difficultyHelpButton = document.getElementById("difficulty-help-button");
+    const difficultyHelp = document.getElementById("difficulty-help");
+    /*
+      【注意して変更する場所】
+      localStorageに保存するときの名前。履歴データの保存場所を識別する。
+      ここを変えると、変更前の履歴は新しい保存場所から読めなくなる。
+    */
+    const historyKey = "motivation-app-history";
+
+    // 指定した名前のラジオボタングループから、選択中の値を文字列で返す関数。
+    function selectedValue(name) {
+      return document.querySelector(`input[name="${name}"]:checked`).value;
+    }
+
+    // 保存済みの達成履歴を読み出す関数。
+    function loadHistory() {
+      try {
+        // JSON文字列を配列に変換する。保存がなければ空配列を使う。
+        return JSON.parse(localStorage.getItem(historyKey)) || [];
+      } catch {
+        // 保存内容が壊れている場合も、アプリが止まらないよう空配列を返す。
+        return [];
+      }
+    }
+
+    // 渡された履歴配列をJSON文字列に変換し、ブラウザに保存する関数。
+    function saveHistory(history) {
+      localStorage.setItem(historyKey, JSON.stringify(history));
+    }
+
+    // 保存済み履歴を画面のリストに表示する関数。
+    function renderHistory() {
+      // ブラウザに保存された履歴を読み込む。
+      const history = loadHistory();
+      // 選択中のタスク。allなら絞り込みを行わない。
+      const selectedTask = taskFilter.value;
+      // 選択したタスクに一致する履歴だけを取り出す。
+      const filteredHistory = selectedTask === "all"
+        ? history
+        : history.filter((entry) => entry.task === selectedTask);
+      // 古い履歴表示をすべて削除し、最新の内容で作り直す。
+      historyList.replaceChildren();
+      // 絞り込んだ履歴があるときだけ「まだありません」表示を隠す。
+      emptyText.hidden = filteredHistory.length > 0;
+      // 絞り込み結果がない場合は、選択中のタスクが分かる文にする。
+      emptyText.textContent = selectedTask === "all"
+        ? "まだ達成履歴はありません。"
+        : `${selectedTask}の達成履歴はまだありません。`;
+
+      // 【改造OK】表示件数はこの「10」を変える。最新の件数が画面に表示される。
+      filteredHistory.slice(0, 10).forEach((entry) => {
+        // 履歴の1行を表すli要素を作る。
+        const item = document.createElement("li");
+        // タスク名とだるさ度を入れるspan要素を作る。
+        const detail = document.createElement("span");
+        // ご褒美を入れるspan要素を作る。
+        const reward = document.createElement("span");
+        // 保存されたタスク名とだるさ度を表示文字列にする。
+        detail.textContent = `${entry.task}（だるさ${entry.difficulty}）`;
+        // 保存されたご褒美を表示する。
+        reward.textContent = entry.reward;
+        // li要素の中に2つのspan要素を入れる。
+        item.append(detail, reward);
+        // 完成したli要素を履歴リストに追加する。
+        historyList.append(item);
+      });
+    }
+
+    // 絞り込みメニューが変更されたら、履歴表示をもう一度作り直す。
+    taskFilter.addEventListener("change", renderHistory);
+
+    // 説明ボタンを押すたびに、説明の表示・非表示とボタン状態を切り替える。
+    difficultyHelpButton.addEventListener("click", () => {
+      const isOpen = difficultyHelp.classList.toggle("open");
+      difficultyHelpButton.setAttribute("aria-expanded", String(isOpen));
+      difficultyHelpButton.textContent = isOpen ? "説明を閉じる" : "説明";
+    });
+
+    /*
+      【改造OK：ボタンの動作】
+      この処理を変更すると、ボタンを押したときの動作を変えられる。
+      ただし、上の変数名やIDを変えた場合は、この部分の名前も合わせる必要がある。
+    */
+    completeButton.addEventListener("click", () => {
+      // 選択中のタスク名とだるさ度を取得する。
+      const task = selectedValue("task");
+      const difficulty = selectedValue("difficulty");
+      // 選んだだるさ度に対応するご褒美配列を取得する。
+      const choices = rewards[difficulty];
+      // 配列の範囲内でランダムな番号を作り、そのご褒美を選ぶ。
+      const reward = choices[Math.floor(Math.random() * choices.length)];
+
+      // 結果の説明文とご褒美を画面に表示する。
+      resultLabel.textContent = `${task}（だるさ${difficulty}）を達成！今日のご褒美は…`;
+      rewardText.textContent = reward;
+      // visibleクラスを付けて結果領域を表示する。
+      result.classList.add("visible");
+
+      // 保存済み履歴を読み込み、新しい達成記録を先頭に追加する。
+      const history = loadHistory();
+      history.unshift({ task, difficulty, reward });
+      // 【改造OK】保存する最大件数はこの「50」を変える。
+      saveHistory(history.slice(0, 50));
+      // 保存した最新履歴を画面に再描画する。
+      taskFilter.value = task;
+      renderHistory();
+      // 結果が見える位置まで画面をなめらかにスクロールする。
+      result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    // ページを開いた直後に、保存済み履歴を画面へ表示する。
+    renderHistory();
+  </script>
+</body>
+
+</html>
